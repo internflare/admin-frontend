@@ -55,8 +55,8 @@ export const resources = {
   users: {
     title: "Talent & user accounts", endpoint: "/users", envelope: "users", permission: "users.view",
     paginated: true, search: true, searchPath: "/users", searchTitleKey: "name", detailPath: "/users",
-    fields: [{ key: "name", label: "Name" }, { key: "email", label: "Email (server-authorised)" }, { key: "accountType", label: "Account type" }, { key: "status", label: "Status", format: "status" }, { key: "emailVerified", label: "Email verified" }, { key: "createdAt", label: "Registered", format: "date" }],
-    filters: [{ key: "status", label: "Status", options: ["Active", "Restricted", "Suspended", "Deactivated"] }, { key: "accountType", label: "Type", options: ["talent", "employer", "admin", "not_onboarded"] }],
+    fields: [{ key: "name", label: "Name" }, { key: "email", label: "Email (server-authorised)" }, { key: "accountType", label: "Account type" }, { key: "onboardingStatus", label: "Onboarding", format: "status" }, { key: "status", label: "Status", format: "status" }, { key: "emailVerified", label: "Email verified" }, { key: "createdAt", label: "Registered", format: "date" }],
+    filters: [{ key: "status", label: "Status", options: ["Active", "Restricted", "Suspended", "Deactivated"] }, { key: "accountType", label: "Type", options: ["talent", "employer", "admin", "not_onboarded"] }, { key: "onboardingStatus", label: "Onboarding", options: ["not_started", "in_progress", "completed"] }],
     note: "Account type is derived the same way the platform routes users: an active company membership makes an employer, a talent profile makes talent, administrator emails are admin, and anyone with neither has not finished onboarding. Identity, qualification, profile completeness, plan and last-active data are not supplied by the user API. Email verification is not identity verification.",
   },
   companies: {
@@ -78,7 +78,26 @@ export const resources = {
     filters: [{ key: "moderationStatus", label: "Moderation", options: ["Pending", "Approved", "Rejected", "Flagged"] }],
     note: "The list API does not provide application totals, expiry dates or report counts. Publication status and moderation status are separate backend fields.",
   },
-  applications: {
+  listingsModeration: {
+title: "Listing moderation queue", endpoint: "/listings", envelope: "listings", permission: "listings.moderate",
+paginated: true, search: true, searchPath: "/listings", searchTitleKey: "title", detailPath: "/listings",
+fields: [{ key: "title", label: "Listing" }, { key: "company.name", label: "Company" }, { key: "moderation_status", label: "Moderation", format: "status" }, { key: "status", label: "Publication", format: "status" }, { key: "created_at", label: "Created", format: "date" }],
+filters: [{ key: "moderationStatus", label: "Moderation", options: ["Pending", "Approved", "Rejected", "Flagged"], defaultValue: "Pending" }],
+note: "Moderation queue: listings awaiting a decision first. Publication status and moderation status are separate backend fields.",
+},
+portfolio: {
+title: "Portfolio & evidence", endpoint: "/talent-oversight/portfolio", envelope: "portfolios", permission: "users.manage",
+paginated: true, search: true, searchPath: "/talent-oversight/portfolio", searchTitleKey: "full_name",
+fields: [{ key: "full_name", label: "Talent" }, { key: "headline", label: "Headline" }, { key: "portfolio_count", label: "Portfolios" }, { key: "section_count", label: "Sections" }, { key: "evidence_count", label: "Evidence items" }, { key: "profile_completeness", label: "Completeness" }, { key: "created_at", label: "Registered", format: "date" }],
+note: "Read-only oversight of real portfolios and evidence. Contact details are masked without users.pii.",
+},
+readiness: {
+title: "Readiness & learning", endpoint: "/talent-oversight/readiness", envelope: "readiness", permission: "users.view",
+paginated: true, search: true, searchPath: "/talent-oversight/readiness", searchTitleKey: "full_name",
+fields: [{ key: "full_name", label: "Talent" }, { key: "readiness_score", label: "Readiness score" }, { key: "profile_completeness", label: "Completeness" }, { key: "onboarding_status", label: "Onboarding", format: "status" }, { key: "created_at", label: "Registered", format: "date" }],
+note: "Read-only readiness scores as recorded on talent profiles. Missing scores are shown as not supplied, never estimated.",
+},
+applications: {
     title: "Applications", endpoint: "/applications", envelope: "applications", permission: "recruitment.view",
     paginated: true, search: true, searchPath: "/applications", searchTitleKey: "talent.name",
     fields: [{ key: "talent.name", label: "Candidate", href: (r) => typeof r.talent_id === "string" ? `/users/${encodeURIComponent(r.talent_id)}` : undefined }, { key: "opportunity.title", label: "Opportunity", href: (r) => typeof r.opportunity_id === "string" ? `/listings/${encodeURIComponent(r.opportunity_id)}` : undefined }, { key: "current_stage", label: "Stage", format: "status" }, { key: "ai_match_score", label: "Recorded match score" }, { key: "applied_at", label: "Applied", format: "date" }],
@@ -119,7 +138,17 @@ export const resources = {
     title: "Subscription plans", endpoint: "/plans", envelope: "plans", permission: "plans.manage", alternativePermission: "finance.view",
     fields: [{ key: "name", label: "Plan" }, { key: "code", label: "Billing code" }, { key: "audience", label: "Audience" }, { key: "price_monthly", label: "Monthly price (major units)", format: "money" }, { key: "currency", label: "Currency" }, { key: "is_active", label: "Active" }, { key: "updated_at", label: "Last changed", format: "date" }],
     filters: [{ key: "audience", label: "Audience", options: ["talent", "employer"] }],
-    note: "Live billing catalogue, including inactive tiers. plans.manage can edit every tier's price and existing typed limits with an audited reason; finance.view alone is read-only. Null means not configured, never unlimited. Subscriber totals are not supplied. Billing seeds missing tiers without overwriting configured values; an empty catalogue is not replaced with sample data.",
+    note: "Live billing catalogue, including inactive tiers. Editing requires plans.manage and finance.manage, and an audited reason; finance.view alone is read-only. Null means not configured, never unlimited. Subscriber totals are not supplied. Billing seeds missing tiers without overwriting configured values; an empty catalogue is not replaced with sample data.",
+  },
+  aiCreditPrices: {
+    title: "AI task credit charges", endpoint: "/plans/ai-credit-prices", envelope: "prices", permission: "plans.manage", alternativePermission: "finance.view",
+    fields: [{ key: "label", label: "Task" }, { key: "audience", label: "Audience" }, { key: "credits", label: "Credits per request" }, { key: "updated_at", label: "Last changed", format: "date" }],
+    note: "Enter approved charges for each AI task. Unconfigured does not mean free. These stored prices are not yet connected to AI credit accounting or enforcement.",
+  },
+  aiCreditPacks: {
+    title: "AI credit top-up packs", endpoint: "/plans/ai-credit-packs", envelope: "packs", permission: "plans.manage", alternativePermission: "finance.view",
+    fields: [{ key: "code", label: "Code" }, { key: "name", label: "Pack" }, { key: "audience", label: "Audience" }, { key: "credits", label: "Credits" }, { key: "price", label: "Price (major units)", format: "money" }, { key: "currency", label: "Currency" }, { key: "validity_days", label: "Validity (days)" }, { key: "is_active", label: "Active" }, { key: "updated_at", label: "Last changed", format: "date" }],
+    note: "Configure packs here; top-up purchases are not available yet. No packs or values are created automatically.",
   },
   transactions: {
     title: "Transaction ledger", endpoint: "/finance/transactions", envelope: "transactions", permission: "finance.view", paginated: true, search: true, searchPath: "/transactions", searchTitleKey: "id",

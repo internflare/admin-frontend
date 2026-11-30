@@ -27,11 +27,8 @@ function isActive(pathname: string, href: string) {
 export function InternflareLogo({ compact }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#591e00] text-white">
-        <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
-          <path d="M12 2c1.5 3.2 5 5.2 5 9.5A5 5 0 0 1 12 16.5a5 5 0 0 1-5-5C7 8.4 9.2 6.6 10 4c.9 1.6 1.5 2.6 2 4 .6-2 .4-4 0-6Z" fill="#fd7128" />
-          <rect x="7" y="18.5" width="10" height="2.5" rx="1.25" fill="#fff" />
-        </svg>
+      <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-sidebar-border">
+        <img src="/internflare-logo.png" alt="Internflare logo" className="size-8 object-contain" />
       </span>
       {!compact && (
         <div className="flex min-w-0 flex-col leading-tight group-data-[collapsible=icon]:hidden">

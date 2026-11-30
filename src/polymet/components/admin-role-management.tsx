@@ -124,7 +124,7 @@ export function PlanManagementAction({ record, isSuperAdmin, onChanged }: {
     </Button>}
     {open && <ConfirmActionDialog open onOpenChange={setOpen}
       title={delegated ? "Revoke tier management" : "Grant tier management"}
-      description="This privilege controls editing every talent and employer tier price and its limits. Only a super administrator can grant or revoke it. The change is audited."
+      description="This grants or revokes plans.manage. Editing tier prices, limits and AI task charges also requires finance.manage. Only a super administrator can change this grant. The change is audited."
       target={typeof record.name === "string" ? record.name : recordId(record)}
       requireAcknowledgement confirmLabel={delegated ? "Revoke privilege" : "Grant privilege"}
       onConfirm={async ({ note }) => {

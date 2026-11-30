@@ -100,6 +100,9 @@ export function handleApiError(error: unknown, silent = false, invalidateSession
     window.dispatchEvent(new CustomEvent("internflare:unauthorized", { detail: { apiError } }));
   }
   if (silent) return apiError;
+  // Cancelled requests (AbortError -> 499) are part of normal navigation/search
+  // behaviour: never toast, and the request hook clears error state on abort.
+  if (apiError.status === 499) return apiError;
 
   const { status, data, correlationId } = apiError;
   const detailMsg = data?.message || data?.error;

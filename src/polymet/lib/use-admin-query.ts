@@ -47,8 +47,12 @@ export function useAdminQuery<T>(
         if (active && request.isCurrent()) setData(result);
       })
       .catch((err: unknown) => {
-        if (active && request.isCurrent())
+        if (active && request.isCurrent()) {
+          // Aborted navigations/searches are not errors: keep error state clear.
+          if (err instanceof Error && err.name === "AbortError") return;
+          if (typeof err === "object" && err !== null && "status" in err && (err as { status?: unknown }).status === 499) return;
           setError(err instanceof Error ? err.message : "Request failed");
+        }
       })
       .finally(() => {
         if (active && request.isCurrent()) setLoading(false);

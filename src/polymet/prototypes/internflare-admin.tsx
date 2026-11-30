@@ -18,6 +18,7 @@ import VerificationReviewPage from "@/polymet/pages/verification-review";
 import SupervisorsPage from "@/polymet/pages/supervisors";
 import MentorsPage from "@/polymet/pages/mentors";
 import ListingsPage from "@/polymet/pages/listings";
+import ListingModerationPage from "@/polymet/pages/listing-moderation";
 import ListingDetailPage from "@/polymet/pages/listing-detail";
 import ApplicationsPage from "@/polymet/pages/applications";
 import PlacementsPage from "@/polymet/pages/placements";
@@ -86,7 +87,7 @@ export default function InternflareAdminPrototype() {
 
             {/* internflareJobs */}
             <Route path="/listings" element={<ListingsPage key="all" />} />
-            <Route path="/listings/moderation" element={<ListingsPage key="pending" initialView="pending" />} />
+            <Route path="/listings/moderation" element={<ListingModerationPage key="moderation" />} />
             <Route path="/listings/external" element={<ListingsPage key="external" initialView="external" />} />
             <Route path="/listings/:listingId" element={<ListingDetailPage />} />
             <Route path="/applications" element={<ApplicationsPage />} />

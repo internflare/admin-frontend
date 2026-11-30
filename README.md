@@ -1,5 +1,20 @@
 # Welcome to your Polymet AI project
 
+## Connected platform settings
+
+The Platform and Security tabs load backend configuration, save audited changes
+with revision checks, and show explicit request failures. Platform name/support
+email are used by the public footer and legal-page contact links. Maintenance
+is a banner only; it does not pause APIs or checkout. Notification configuration
+is intentionally excluded.
+
+AI limits display the existing billing catalogue and link to its authorized
+editor. Security configures administrator duration (5–480 minutes from sign-in)
+and minimum password length (8–128). Mandatory email verification/admin OTP are
+read-only. Session revocation requires a reason and acknowledgement; revoking
+administrators includes your own session. The user audience covers all main-site
+sessions without affecting administrator sessions.
+
 ## Admin invitations and tier privileges
 
 The Admins & roles table can resend pending invitations and shows each admin's
@@ -11,7 +26,13 @@ old pending records whose original emails were not delivered.
 
 Super admins and finance staff can edit tier prices/limits. Only a super admin
 can grant or revoke tier management for other roles, with a reason and explicit
-confirmation. The role matrix shows role defaults; per-admin grants are separate.
+confirmation. Both `plans.manage` and `finance.manage` are required for writes;
+a standalone tier-management grant does not permit editing. The role matrix
+shows role defaults; per-admin grants are separate.
+
+The Plans page also lists AI tasks and lets authorized administrators enter
+credit charges. Unconfigured charges are not free; supported tasks use the
+configured charges through backend AI credit charging.
 
 ## Disputes workflow
 
@@ -87,7 +108,7 @@ Paths below are relative to that gateway base:
 | Listings & recruitment | `GET /listings`, `GET /listings/:id`, `POST /listings/:id/moderate`, `GET /applications`, `GET /placements` |
 | Workspaces & coordinators | `GET /workspaces`, `POST /workspaces/:id/re-provision`, `GET /mentors`, `GET /supervisors` |
 | Bug reports & ideas | `GET /feedback`, `GET /feedback/:id`, `POST /feedback/:id/status` (`support.view` to read, `support.manage` to triage) |
-| Commercial | `GET /plans`, `GET /finance/transactions`, `GET /finance/reconciliation`, `POST /finance/reconciliation/:id/settle` |
+| Commercial | `GET /plans`, `PATCH /plans/:code`, `GET /plans/ai-credit-prices`, `PATCH /plans/ai-credit-prices/:id`, `GET /finance/transactions`, `GET /finance/reconciliation`, `POST /finance/reconciliation/:id/settle` |
 | Audit & settings | `GET /audit-logs`, `GET /settings/admins`, `POST /settings/admins/invite`, `GET /settings/features`, `PATCH /settings/features/:key` |
 | Health | `GET /health` (admin-service dependency checks only) |
 
@@ -139,10 +160,29 @@ aggregated alerts/action queues, unread counts, user invitation/access-case
 queues, portfolio/readiness oversight, workspace projects/reports/onboarding,
 subscriptions and subscription details, external-source configuration and
 sync/import monitoring, AI usage/matching oversight, notification delivery and
-templates, support tickets/escalations, and general platform/security policy
+templates, and general platform/security policy
 editing. Mentor/supervisor assignment counts and availability are not inferred
 from account status. Placement records are recorded hires, not completed
 engagements or verified employment outcomes.
+
+### Support tickets and escalations
+
+`/support` and `/support/escalations` use `/support/tickets` on the administrator
+API base. All operational roles can create tickets for existing platform users,
+reply, add private internal notes, change status/priority, assign, and escalate.
+Auditor is read-only. Recipients are active operational administrators or
+existing role/team queues with an eligible member, including Super administrator.
+Routing replaces the previous recipient. **Assigned to me / my team** includes
+individual assignments and the current role's queue. Escalations remain visible
+until their status changes.
+
+Each mutation sends the loaded ticket version and an internal reason; stale
+writes return 409 and retain unsaved form inputs. Refresh to load the new
+version before retrying. All administrator mutations are audited. User-visible
+replies and private handover notes are distinguished explicitly. Requester
+email masking remains enforced by the backend. Tawk.to chats are separate;
+admins can create a follow-up ticket rather than relying on an unconfigured
+chat-import integration.
 
 Charts (bar, area and donut, in `components/admin-charts.tsx` and
 components/analytics-panels.tsx`) are drawn only from the recorded analytics

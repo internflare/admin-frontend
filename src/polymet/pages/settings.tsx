@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SectionCard } from "@/polymet/components/section-card";
 import { ResourcePage } from "@/polymet/components/resource-page";
-import { UnavailablePage } from "@/polymet/components/unavailable-page";
+import { PlatformTab, SecurityTab } from "@/polymet/components/platform-settings";
 import { PermissionGuard } from "@/polymet/components/permission-controls";
 import { useAdminAuth } from "@/polymet/components/admin-auth-provider";
 import { AdminInvitationAction, ChangeRoleAction, PlanManagementAction, RolePermissionMatrix } from "@/polymet/components/admin-role-management";
@@ -22,8 +22,8 @@ function SettingsContent({ initialTab }: { initialTab: Tab }) {
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="space-y-5">
       <TabsList><TabsTrigger value="platform">Platform</TabsTrigger><TabsTrigger value="admins">Admins & roles</TabsTrigger><TabsTrigger value="features">Features</TabsTrigger><TabsTrigger value="security">Security</TabsTrigger></TabsList>
-      <TabsContent value="platform"><UnavailablePage title="Platform settings" permission="system.manage" description="General platform settings, notification providers, integration credentials, maintenance mode and AI limits do not have configuration endpoints." /></TabsContent>
-      <TabsContent value="security"><UnavailablePage title="Security & configuration" permission="system.manage" description="Global session revocation, session-timeout configuration and authentication-policy edits are not implemented in the admin API. Sign-out remains available in the account menu." /></TabsContent>
+      <TabsContent value="platform"><PlatformTab /></TabsContent>
+      <TabsContent value="security"><SecurityTab /></TabsContent>
       <TabsContent value="features"><ResourcePage resource={resources.features} /></TabsContent>
       <TabsContent value="admins" className="space-y-5"><AdminsTab /></TabsContent>
     </Tabs>

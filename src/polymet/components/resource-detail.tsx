@@ -18,7 +18,7 @@ type DetailKind = "users" | "companies" | "listings" | "workspaces" | "verificat
 type Mutation = { label: string; endpoint: string; payload: AdminRecord; permission: Permission; destructive?: boolean; reveal?: boolean };
 
 const extraFields: Record<DetailKind, ResourceField[]> = {
-  users: [{ key: "phone", label: "Phone (server-authorised)" }, { key: "restrictionReason", label: "Restriction reason" }, { key: "restrictedAt", label: "Restricted at", format: "date" }],
+  users: [{ key: "onboardingStatus", label: "Onboarding status" }, { key: "phone", label: "Phone (server-authorised)" }, { key: "restrictionReason", label: "Restriction reason" }, { key: "restrictedAt", label: "Restricted at", format: "date" }],
   companies: [{ key: "registration_number", label: "Registration number" }, { key: "website", label: "Website" }, { key: "contact_email", label: "Contact email" }, { key: "phone", label: "Phone" }, { key: "description", label: "Description" }],
   listings: [{ key: "description", label: "Description" }, { key: "location", label: "Location" }, { key: "country", label: "Country" }, { key: "skills_required", label: "Required skills" }, { key: "is_paid", label: "Paid" }, { key: "compensation_min", label: "Minimum compensation" }, { key: "compensation_max", label: "Maximum compensation" }, { key: "currency", label: "Currency" }, { key: "payment_frequency", label: "Payment frequency" }, { key: "applicationCount", label: "Application count" }, { key: "moderation_reason", label: "Moderation reason" }],
   workspaces: [{ key: "features_enabled", label: "Enabled features" }, { key: "seats_available", label: "Seats available" }, { key: "last_reprovisioned_at", label: "Last re-provisioned", format: "date" }],

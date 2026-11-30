@@ -1,4 +1,10 @@
-import { UnavailablePage } from "@/polymet/components/unavailable-page";
+import { ResourcePage } from "@/polymet/components/resource-page";
+import { resources } from "@/polymet/lib/admin-service";
+
+/** Read-only portfolio & evidence directory and readiness & learning directory. */
 export default function TalentOversightPage({ initialTab = "portfolio" }: { initialTab?: "portfolio" | "readiness" }) {
-  return <UnavailablePage title={initialTab === "portfolio" ? "Portfolio & evidence" : "Learning & readiness"} permission={initialTab === "portfolio" ? "users.manage" : "users.view"} description="Portfolio evidence, verification decisions, learning records, readiness scoring and readiness-review actions have no admin endpoints." />;
+  if (initialTab === "readiness") {
+    return <ResourcePage resource={resources.readiness} />;
+  }
+  return <ResourcePage resource={resources.portfolio} />;
 }

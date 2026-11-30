@@ -53,3 +53,26 @@ test("editor does not invent an editable schema for malformed or unsupported bac
   assert.equal(readManagedPlan({ ...plan, limits: { ...plan.limits, tracking_slots: true } }), null);
   assert.equal(readManagedPlan({ ...plan, limits: { ...plan.limits, public_portfolio: 1 } }), null);
 });
+
+test("subscription discounts validate catalogue and preserve the optimistic concurrency token", async () => {
+  const compiled = ts.transpileModule(await readFile(new URL("../src/polymet/lib/subscription-term-management.ts", import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const termExports = {};
+  runInNewContext(compiled, { exports: termExports, Error, require: () => ({
+    isRecord: (value) => typeof value === "object" && value !== null && !Array.isArray(value),
+  }) });
+  const { readSubscriptionTerms, subscriptionTermPayload } = termExports;
+  const terms = ["monthly", "quarterly", "semiannual", "annual"].map((code, index) => ({
+    code, months: [1, 3, 6, 12][index], discount_percent: [0, 3, 5, 7][index], updated_at: "2026-01-01T00:00:00Z",
+  }));
+  assert.equal(readSubscriptionTerms({ terms }).length, 4);
+  assert.equal(readSubscriptionTerms({ terms: [terms[0], terms[0], terms[2], terms[3]] }), null);
+  assert.equal(readSubscriptionTerms({ terms: [{ ...terms[0], discount_percent: 1 }, ...terms.slice(1)] }), null);
+  assert.equal(readSubscriptionTerms({ terms: [terms[0], { ...terms[1], months: 12 }, ...terms.slice(2)] }), null);
+  const payload = subscriptionTermPayload(terms[1], "9");
+  assert.equal(payload.discount_percent, 9);
+  assert.equal(payload.expected_updated_at, terms[1].updated_at);
+  for (const bad of ["", "-1", "1.5", "100"]) assert.throws(() => subscriptionTermPayload(terms[1], bad));
+  assert.throws(() => subscriptionTermPayload(terms[0], "1"));
+});
