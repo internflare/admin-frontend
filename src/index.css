@@ -6,6 +6,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* iOS zooms focused editable fields whose font size is smaller than 16px. */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]),
+  select,
+  textarea,
+  [contenteditable=""],
+  [contenteditable="true"],
+  [contenteditable="plaintext-only"] {
+    font-size: max(1rem, 16px) !important;
+  }
+}
+
 :root {
   color-scheme: light dark;
 

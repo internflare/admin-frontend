@@ -1,5 +1,5 @@
 # Cloudflare Workers static-assets hosting for the Vite build in ./dist.
-name = "internflare-admin-frontend"
+name = "admin-frontend"
 compatibility_date = "2026-10-01"
 
 [assets]
