@@ -2,6 +2,7 @@ export type Permission = (typeof ALL)[number];
 
 export type AdminRoleId =
   | "super_admin"
+  | "developer"
   | "user_ops"
   | "listing_moderator"
   | "finance"
@@ -38,6 +39,12 @@ export const ADMIN_ROLES: AdminRoleDefinition[] = [
     id: "super_admin",
     label: "Super administrator",
     description: "Full platform access, including system and admin role configuration.",
+    permissions: [...ALL],
+  },
+  {
+    id: "developer",
+    label: "Developer",
+    description: "Full platform access with the same privileges as a super administrator.",
     permissions: [...ALL],
   },
   {
@@ -83,6 +90,10 @@ export const ADMIN_ROLES: AdminRoleDefinition[] = [
     permissions: ["dashboard.view", "analytics.view", "audit.view", "users.view", "companies.view", "listings.view", "recruitment.view", "workspaces.view", "finance.view", "integrations.view", "ai.view", "support.view"],
   },
 ];
+
+export function isFullAccessRole(roleId: unknown): boolean {
+  return roleId === "super_admin" || roleId === "developer";
+}
 
 export const PERMISSION_LABELS: Record<Permission, string> = {
   "dashboard.view": "View dashboards",

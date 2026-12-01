@@ -7,7 +7,7 @@ export function UnavailableNotice({ children }: { children: React.ReactNode }) {
   return (
     <Alert>
       <AlertTitle>Unavailable — backend integration not implemented</AlertTitle>
-      <AlertDescription>{children} No sample records, estimated results or local-only changes are shown.</AlertDescription>
+      <AlertDescription>{children}</AlertDescription>
     </Alert>
   );
 }

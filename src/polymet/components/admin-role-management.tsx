@@ -7,7 +7,7 @@ import { PermissionButton } from "@/polymet/components/permission-controls";
 import { ConfirmActionDialog } from "@/polymet/components/confirm-action-dialog";
 import { SectionCard } from "@/polymet/components/section-card";
 import { ErrorState, LoadingState } from "@/polymet/components/state-views";
-import { PERMISSION_LABELS, type AdminRoleId, type Permission } from "@/polymet/data/admin-roles";
+import { isFullAccessRole, PERMISSION_LABELS, type AdminRoleId, type Permission } from "@/polymet/data/admin-roles";
 import { mutateAdmin, recordId, type AdminRecord, type RoleMatrixEntry } from "@/polymet/lib/admin-service";
 import type { AdminQueryState } from "@/polymet/lib/use-admin-query";
 
@@ -30,7 +30,7 @@ function groupPermissions(): { area: string; permissions: Permission[] }[] {
 
 export function RolePermissionMatrix({ roles }: { roles: AdminQueryState<RoleMatrixEntry[]> }) {
   return (
-    <SectionCard title="Role permission matrix" description="Default permissions enforced for each role. Individually delegated tier-management privileges are shown in the admin table; only a super administrator can change them.">
+    <SectionCard title="Role permission matrix" description="Default permissions enforced for each role. Individually delegated tier-management privileges are shown in the admin table; only a super administrator or developer can change them.">
       {roles.loading ? <LoadingState label="Loading role permissions" className="py-10" />
         : roles.error || !roles.data ? <ErrorState title="Couldn't load role permissions" description={roles.error ?? undefined} onRetry={roles.retry} />
         : <MatrixTable roles={roles.data} />}
@@ -109,22 +109,22 @@ export function AdminInvitationAction({ record, onChanged }: { record: AdminReco
   </div>;
 }
 
-export function PlanManagementAction({ record, isSuperAdmin, onChanged }: {
-  record: AdminRecord; isSuperAdmin: boolean; onChanged: () => void;
+export function PlanManagementAction({ record, canDelegate, onChanged }: {
+  record: AdminRecord; canDelegate: boolean; onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const included = record.roleId === "super_admin" || record.roleId === "finance";
+  const included = isFullAccessRole(record.roleId) || record.roleId === "finance";
   const delegated = Array.isArray(record.customPermissions) && record.customPermissions.includes("plans.manage");
   const eligible = record.status === "Active" || record.status === "Invited";
   const label = included ? "Included with role" : delegated ? "Granted" : "Not granted";
   return <div className="space-y-1">
     <p className="text-xs text-muted-foreground">Tier management: {label}</p>
-    {isSuperAdmin && !included && eligible && <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+    {canDelegate && !included && eligible && <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
       {delegated ? "Revoke tier management..." : "Grant tier management..."}
     </Button>}
     {open && <ConfirmActionDialog open onOpenChange={setOpen}
       title={delegated ? "Revoke tier management" : "Grant tier management"}
-      description="This grants or revokes plans.manage. Editing tier prices, limits and AI task charges also requires finance.manage. Only a super administrator can change this grant. The change is audited."
+      description="This grants or revokes plans.manage. Editing tier prices, limits and AI task charges also requires finance.manage. Only a super administrator or developer can change this grant. The change is audited."
       target={typeof record.name === "string" ? record.name : recordId(record)}
       requireAcknowledgement confirmLabel={delegated ? "Revoke privilege" : "Grant privilege"}
       onConfirm={async ({ note }) => {
@@ -142,9 +142,9 @@ export function ChangeRoleAction({ record, currentAdminId, roles, onChanged }: {
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const isSuperAdmin = record.roleId === "super_admin";
+  const isProtectedRole = isFullAccessRole(record.roleId);
   const isSelf = recordId(record) === currentAdminId;
-  const blockedReason = isSuperAdmin ? "The super administrator's role cannot be changed."
+  const blockedReason = isProtectedRole ? "A super administrator or developer's role cannot be changed."
     : isSelf ? "You cannot change your own role." : !roles ? "Role definitions are still loading." : undefined;
 
   return (
@@ -165,7 +165,7 @@ function ChangeRoleDialog({ record, roles, onClose, onChanged }: {
   record: AdminRecord; roles: RoleMatrixEntry[]; onClose: () => void; onChanged: () => void;
 }) {
   const current = roles.find((role) => role.id === record.roleId);
-  const options = roles.filter((role) => role.id !== "super_admin" && role.id !== record.roleId);
+  const options = roles.filter((role) => !isFullAccessRole(role.id) && role.id !== record.roleId);
   const [roleId, setRoleId] = useState<AdminRoleId | "">("");
   const next = roles.find((role) => role.id === roleId);
   const custom = Array.isArray(record.customPermissions)

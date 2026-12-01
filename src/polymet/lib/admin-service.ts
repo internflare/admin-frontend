@@ -138,7 +138,7 @@ applications: {
     title: "Subscription plans", endpoint: "/plans", envelope: "plans", permission: "plans.manage", alternativePermission: "finance.view",
     fields: [{ key: "name", label: "Plan" }, { key: "code", label: "Billing code" }, { key: "audience", label: "Audience" }, { key: "price_monthly", label: "Monthly price (major units)", format: "money" }, { key: "currency", label: "Currency" }, { key: "is_active", label: "Active" }, { key: "updated_at", label: "Last changed", format: "date" }],
     filters: [{ key: "audience", label: "Audience", options: ["talent", "employer"] }],
-    note: "Live billing catalogue, including inactive tiers. Editing requires plans.manage and finance.manage, and an audited reason; finance.view alone is read-only. Null means not configured, never unlimited. Subscriber totals are not supplied. Billing seeds missing tiers without overwriting configured values; an empty catalogue is not replaced with sample data.",
+    note: "Live billing catalogue, including inactive tiers. Editing requires plans.manage and finance.manage, and an audited reason; finance.view alone is read-only. Null means not configured, never unlimited. Subscriber totals are not supplied. Billing seeds missing tiers without overwriting configured values.",
   },
   aiCreditPrices: {
     title: "AI task credit charges", endpoint: "/plans/ai-credit-prices", envelope: "prices", permission: "plans.manage", alternativePermission: "finance.view",
@@ -173,7 +173,7 @@ applications: {
   admins: {
     title: "Admin users & roles", endpoint: "/settings/admins", envelope: "admins", permission: "system.manage",
     fields: [{ key: "name", label: "Name" }, { key: "email", label: "Email" }, { key: "roleId", label: "Role" }, { key: "mfaEnabled", label: "MFA enabled" }, { key: "status", label: "Status", format: "status" }, { key: "lastActiveAt", label: "Last active", format: "date" }],
-    note: "Role changes take effect on the administrator's next request and are recorded in the audit log. The super administrator's role cannot be changed, and you cannot change your own role. Revoking all sessions is not implemented.",
+    note: "Role changes take effect on the administrator's next request and are recorded in the audit log. Super administrator and developer roles are protected; assign these roles through invitations. You cannot change your own role. Revoking all sessions is not implemented.",
   },
   features: {
     title: "Feature availability", endpoint: "/settings/features", envelope: "flags", permission: "system.manage",

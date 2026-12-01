@@ -24,8 +24,14 @@ retried by notification-service. Invitees activate access by requesting and
 verifying a single-use code at the admin login link. Use **Resend invitation** for
 old pending records whose original emails were not delivered.
 
-Super admins and finance staff can edit tier prices/limits. Only a super admin
-can grant or revoke tier management for other roles, with a reason and explicit
+The **Developer** role has the same default permissions and full platform access
+as **Super administrator**. Both roles can invite new administrators into either
+full-access role using the invitation role selector. Other system managers can
+invite operational roles only. Full-access roles remain protected from ordinary
+role changes, and administrators cannot change their own role.
+
+Super admins, developers and finance staff can edit tier prices/limits. Only a
+super admin or developer can grant or revoke tier management for other roles, with a reason and explicit
 confirmation. Both `plans.manage` and `finance.manage` are required for writes;
 a standalone tier-management grant does not permit editing. The role matrix
 shows role defaults; per-admin grants are separate.

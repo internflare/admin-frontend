@@ -73,7 +73,7 @@ function ResourceContent({ resource, initialParams, title, actions, summary, row
 
   return (
     <div className="space-y-5">
-      <PageHeader title={title ?? resource.title} description="Live backend records. Missing fields are labelled; failed requests are never replaced with sample data." actions={
+      <PageHeader title={title ?? resource.title} description="Live backend records. Missing fields are labelled." actions={
         <><Button variant="outline" size="sm" onClick={result.retry} disabled={result.loading || (resource.search && search.state.phase !== "ready")}>Refresh</Button>{actions}</>
       } />
       {summary}

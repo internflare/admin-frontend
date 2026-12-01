@@ -77,3 +77,18 @@ test("role changes and sign-out cannot reuse another administrator's permissions
 test("permission consumers outside their provider fail explicitly", () => {
   assert.throws(createProvider().useAdminRole, /within AdminRoleProvider/);
 });
+
+test("developer sessions are recognized but only server-issued grants enable controls", () => {
+  const provider = createProvider();
+  let context = provider.render();
+  context.setRoleId("developer");
+  context = provider.render();
+  assert.equal(context.role.label, "Developer");
+  assert.equal(context.can("system.manage"), false);
+  const developer = rolesModule.exports.ADMIN_ROLES.find((role) => role.id === "developer");
+  const superAdmin = rolesModule.exports.ADMIN_ROLES.find((role) => role.id === "super_admin");
+  assert.deepEqual(developer.permissions, superAdmin.permissions);
+  context.setPermissions(developer.permissions);
+  context = provider.render();
+  for (const permission of superAdmin.permissions) assert.equal(context.can(permission), true);
+});
