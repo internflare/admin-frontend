@@ -19,7 +19,7 @@ import { useAdminRole } from "@/polymet/components/admin-role-provider";
 import { useAdminAuth } from "@/polymet/components/admin-auth-provider";
 import { GlobalSearchDialog } from "@/polymet/layouts/global-search-dialog";
 
-export function AdminTopbar() {
+export function AdminTopbar({ onReplayTour }: { onReplayTour: () => void }) {
   const { role } = useAdminRole();
   const { admin, signOut } = useAdminAuth();
   const navigate = useNavigate();
@@ -46,7 +46,7 @@ export function AdminTopbar() {
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:px-4">
-      <SidebarTrigger className="-ml-1" />
+      <SidebarTrigger className="-ml-1" data-tour="admin-navigation" />
       <Separator orientation="vertical" className="mx-1 hidden h-5 sm:block" />
 
       <button
@@ -82,7 +82,7 @@ export function AdminTopbar() {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className="flex items-center gap-2 rounded-md p-1 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <button type="button" aria-label="Administrator account menu" className="flex items-center gap-2 rounded-md p-1 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Avatar className="size-7 ring-1 ring-border">
                 {admin?.avatar && <AvatarImage src={admin.avatar} alt={`${admin.name}'s profile photo`} />}
                 <AvatarFallback className="text-[11px]">{initials}</AvatarFallback>
@@ -104,6 +104,7 @@ export function AdminTopbar() {
                 <KeyRoundIcon className="mr-2 size-4" /> Session & security
               </Link>
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onReplayTour}>Replay tour</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={async () => {
