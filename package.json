@@ -1,7 +1,7 @@
 {
-  "name": "polymet-react-app",
+  "name": "internflare-admin",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -84,5 +84,8 @@
     "typescript-eslint": "^8.24.1",
     "vite": "^6.2.0",
     "wrangler": "^4.156.2"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.1"
   }
 }

@@ -22,7 +22,7 @@ const extraFields: Record<DetailKind, ResourceField[]> = {
   companies: [{ key: "registration_number", label: "Registration number" }, { key: "website", label: "Website" }, { key: "contact_email", label: "Contact email" }, { key: "phone", label: "Phone" }, { key: "description", label: "Description" }],
   listings: [{ key: "description", label: "Description" }, { key: "location", label: "Location" }, { key: "country", label: "Country" }, { key: "skills_required", label: "Required skills" }, { key: "is_paid", label: "Paid" }, { key: "compensation_min", label: "Minimum compensation" }, { key: "compensation_max", label: "Maximum compensation" }, { key: "currency", label: "Currency" }, { key: "payment_frequency", label: "Payment frequency" }, { key: "applicationCount", label: "Application count" }, { key: "moderation_reason", label: "Moderation reason" }],
   workspaces: [{ key: "features_enabled", label: "Enabled features" }, { key: "seats_available", label: "Seats available" }, { key: "last_reprovisioned_at", label: "Last re-provisioned", format: "date" }],
-  verification: [{ key: "company.registration_number", label: "Company registration" }, { key: "company.contact_email", label: "Contact email" }, { key: "company.country", label: "Country" }, { key: "review_notes", label: "Review notes" }, { key: "decided_at", label: "Decision recorded", format: "date" }],
+  verification: [{ key: "company.registration_number", label: "Company registration" }, { key: "company.contact_email", label: "Contact email" }, { key: "company.country", label: "Country" }, { key: "didit.status", label: "Didit status" }, { key: "didit.reason_message", label: "Didit reason" }, { key: "didit.reason_review_comment", label: "Didit review note" }, { key: "didit.checked_at", label: "Didit checked at", format: "date" }, { key: "review_notes", label: "Review notes" }, { key: "decided_at", label: "Decision recorded", format: "date" }],
   feedback: [{ key: "description", label: "Description" }, { key: "steps_to_reproduce", label: "Steps to reproduce" }, { key: "expected_behavior", label: "Expected behaviour" }, { key: "page_path", label: "Page" }, { key: "user_agent", label: "Browser" }, { key: "submitter.email", label: "Reporter email (server-authorised)" }, { key: "submitter.user_id", label: "Reporter user ID", href: (r) => isRecord(r.submitter) && typeof r.submitter.user_id === "string" ? `/users/${encodeURIComponent(r.submitter.user_id)}` : undefined }, { key: "admin_note", label: "Triage note" }, { key: "status_updated_at", label: "Status changed", format: "date" }],
 };
 
@@ -100,6 +100,26 @@ function DetailContent({ kind, id }: { kind: DetailKind; id: string }) {
       </SectionCard>}
       {kind === "verification" && (
         <>
+          <SectionCard title="Didit result & reason" description="Provider decision from the latest Didit check. Warnings explain declined or pending outcomes.">
+            {!isRecord(record.didit) ? <p>No Didit record for this company yet.</p> : (
+              <>
+                <DetailGrid items={[
+                  { label: "Didit status", value: displayValue(record.didit.status) },
+                  { label: "Reason", value: displayValue(record.didit.reason_message) },
+                  { label: "Next action for user", value: displayValue(record.didit.reason_next_action) },
+                  { label: "Review note", value: displayValue(record.didit.reason_review_comment) },
+                ]} />
+                {Array.isArray(record.didit.reason_checks) && record.didit.reason_checks.length > 0 && (
+                  <ul className="divide-y mt-3">{record.didit.reason_checks.filter(isRecord).map((check, i) => (
+                    <li key={i} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                      <span>{displayValue(check.feature)}{Array.isArray(check.warnings) && check.warnings.length ? ` — ${check.warnings.map((w) => displayValue(w)).join("; ")}` : ""}</span>
+                      <span className="text-sm text-muted-foreground">{displayValue(check.status)}</span>
+                    </li>
+                  ))}</ul>
+                )}
+              </>
+            )}
+          </SectionCard>
           <SectionCard title="Verification checklist" description="Each change is sent to the backend immediately after confirmation. Approval requires mandatory checks to pass.">
             {!Array.isArray(record.checklist) ? <p>Checklist unavailable: the API did not supply it.</p> : checklist.length === 0 ? <p>No checklist items recorded.</p> : (
               <ul className="divide-y">{checklist.map((item) => (

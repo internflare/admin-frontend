@@ -69,7 +69,7 @@ export const resources = {
     title: "Company verification", endpoint: "/verification", envelope: "queue", permission: "companies.view",
     paginated: true, search: true, searchPath: "/verification", searchTitleKey: "company.name", detailPath: "/verification",
     fields: [{ key: "company.name", label: "Company" }, { key: "status", label: "Decision", format: "status" }, { key: "reviewer_id", label: "Reviewer ID" }, { key: "created_at", label: "Submitted", format: "date" }],
-    filters: [{ key: "status", label: "Status", options: ["OPEN", "PENDING_REVIEW", "MORE_INFO_REQUIRED", "APPROVED", "REJECTED"], defaultValue: "OPEN", allValue: "ALL", allLabel: "All decisions" }],
+    filters: [{ key: "status", label: "Status", options: ["OPEN", "PENDING_REVIEW", "MORE_INFO_REQUIRED", "APPROVED", "REJECTED"], defaultValue: "ALL", allValue: "ALL", allLabel: "All decisions" }],
   },
   listings: {
     title: "Jobs & internships", endpoint: "/listings", envelope: "listings", permission: "listings.view",
