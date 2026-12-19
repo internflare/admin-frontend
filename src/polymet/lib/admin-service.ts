@@ -55,9 +55,9 @@ export const resources = {
   users: {
     title: "Talent & user accounts", endpoint: "/users", envelope: "users", permission: "users.view",
     paginated: true, search: true, searchPath: "/users", searchTitleKey: "name", detailPath: "/users",
-    fields: [{ key: "name", label: "Name" }, { key: "email", label: "Email (server-authorised)" }, { key: "accountType", label: "Account type" }, { key: "onboardingStatus", label: "Onboarding", format: "status" }, { key: "status", label: "Status", format: "status" }, { key: "emailVerified", label: "Email verified" }, { key: "createdAt", label: "Registered", format: "date" }],
+    fields: [{ key: "name", label: "Name" }, { key: "email", label: "Email (server-authorised)" }, { key: "accountType", label: "Account type" }, { key: "onboardingStatus", label: "Onboarding", format: "status" }, { key: "status", label: "Status", format: "status" }, { key: "identityVerificationStatus", label: "Identity verification", format: "status" }, { key: "headlineQualification", label: "Qualification" }, { key: "profileCompleteness", label: "Profile completeness" }, { key: "plan", label: "Plan" }, { key: "emailVerified", label: "Email verified" }, { key: "lastActiveAt", label: "Last active", format: "date" }, { key: "createdAt", label: "Registered", format: "date" }],
     filters: [{ key: "status", label: "Status", options: ["Active", "Restricted", "Suspended", "Deactivated"] }, { key: "accountType", label: "Type", options: ["talent", "employer", "admin", "not_onboarded"] }, { key: "onboardingStatus", label: "Onboarding", options: ["not_started", "in_progress", "completed"] }],
-    note: "Account type is derived the same way the platform routes users: an active company membership makes an employer, a talent profile makes talent, administrator emails are admin, and anyone with neither has not finished onboarding. Identity, qualification, profile completeness, plan and last-active data are not supplied by the user API. Email verification is not identity verification.",
+    note: "Identity verification is the Didit identity decision (email verification only proves mailbox control). Qualification, completeness, plan and last-active come from the profile, billing and session records; a blank value means no such record exists yet.",
   },
   companies: {
     title: "Company directory", endpoint: "/companies", envelope: "companies", permission: "companies.view",
@@ -145,12 +145,25 @@ applications: {
     fields: [{ key: "label", label: "Task" }, { key: "audience", label: "Audience" }, { key: "credits", label: "Credits per request" }, { key: "updated_at", label: "Last changed", format: "date" }],
     note: "Enter approved charges for each AI task. Unconfigured does not mean free. These stored prices are not yet connected to AI credit accounting or enforcement.",
   },
+  coupons: {
+    title: "Discount coupons", endpoint: "/plans/coupons", envelope: "coupons", permission: "plans.manage", alternativePermission: "finance.view",
+    fields: [{ key: "code", label: "Code" }, { key: "name", label: "Name" }, { key: "audience", label: "Valid for" }, { key: "discount_type", label: "Discount type" }, { key: "discount_value", label: "Discount" }, { key: "starts_at", label: "Starts", format: "date" }, { key: "ends_at", label: "Ends", format: "date" }, { key: "redeemed_count", label: "Redeemed" }, { key: "status", label: "Status", format: "status" }, { key: "updated_at", label: "Last changed", format: "date" }],
+    filters: [{ key: "status", label: "Status", options: ["active", "scheduled", "expired", "exhausted", "disabled"] }, { key: "audience", label: "Valid for", options: ["talent", "employer", "all"] }],
+    note: "Coupons are priced server-side at checkout. Reserved counts come from open checkouts; a reserved use becomes redeemed only when payment settles.",
+  },
   aiCreditPacks: {
     title: "AI credit top-up packs", endpoint: "/plans/ai-credit-packs", envelope: "packs", permission: "plans.manage", alternativePermission: "finance.view",
     fields: [{ key: "code", label: "Code" }, { key: "name", label: "Pack" }, { key: "audience", label: "Audience" }, { key: "credits", label: "Credits" }, { key: "price", label: "Price (major units)", format: "money" }, { key: "currency", label: "Currency" }, { key: "validity_days", label: "Validity (days)" }, { key: "is_active", label: "Active" }, { key: "updated_at", label: "Last changed", format: "date" }],
     note: "Configure packs here; top-up purchases are not available yet. No packs or values are created automatically.",
   },
-  transactions: {
+  subscriptions: {
+title: "Subscriptions", endpoint: "/subscriptions", envelope: "subscriptions", permission: "finance.view",
+paginated: true, search: true, searchPath: "/subscriptions", searchTitleKey: "owner.name", detailPath: "/subscriptions",
+fields: [{ key: "owner.name", label: "Subscriber" }, { key: "plan_code", label: "Plan" }, { key: "audience", label: "Audience" }, { key: "status", label: "Status", format: "status" }, { key: "cancel_at_period_end", label: "Cancels at period end" }, { key: "current_period_start", label: "Period start", format: "date" }, { key: "current_period_end", label: "Period end", format: "date" }, { key: "created_at", label: "Created", format: "date" }],
+filters: [{ key: "status", label: "Status", options: ["pending", "active", "failed", "cancelled", "expired"] }, { key: "audience", label: "Audience", options: ["talent", "employer"] }],
+note: "Live billing subscriptions. Scheduling cancellation keeps access until the paid period ends. Payment retries and entitlement resync are billing-service flows and are not available here.",
+},
+transactions: {
     title: "Transaction ledger", endpoint: "/finance/transactions", envelope: "transactions", permission: "finance.view", paginated: true, search: true, searchPath: "/transactions", searchTitleKey: "id",
     fields: [{ key: "id", label: "Transaction" }, { key: "payer", label: "Payer" }, { key: "payee", label: "Payee" }, { key: "category", label: "Category" }, { key: "gross", label: "Gross", format: "money" }, { key: "fee", label: "Fee", format: "money" }, { key: "net", label: "Net", format: "money" }, { key: "currency", label: "Currency" }, { key: "provider", label: "Provider" }, { key: "providerRef", label: "Provider reference" }, { key: "status", label: "Status", format: "status" }, { key: "createdAt", label: "Created", format: "date" }],
     filters: [{ key: "status", label: "Status", options: ["Successful", "Failed", "Pending", "Refunded", "Disputed", "Reversed"] }],

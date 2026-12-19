@@ -20,6 +20,8 @@ export default function PlansPage() {
   const [selectedPrice, setSelectedPrice] = useState<{ price: AiCreditPrice; refresh: () => void } | null>(null);
   const [selectedPack, setSelectedPack] = useState<{ pack: AiCreditPack | null; refresh: () => void } | null>(null);
   const [packsVersion, setPacksVersion] = useState(0);
+  const [selectedCoupon, setSelectedCoupon] = useState<{ coupon: Coupon | null; refresh: () => void } | null>(null);
+  const [couponsVersion, setCouponsVersion] = useState(0);
   return <div className="space-y-10">
     <ResourcePage resource={resources.plans} rowActions={(record, refresh) => {
       const plan = readManagedPlan(record);
@@ -30,6 +32,18 @@ export default function PlansPage() {
     {selected && <PlanEditor key={`${selected.plan.code}:${selected.plan.updated_at}`} plan={selected.plan}
       editable={editable} onClose={() => setSelected(null)} onSaved={selected.refresh} />}
     {(can("plans.manage") || can("finance.view")) && <SubscriptionDiscounts editable={editable} />}
+    {(can("plans.manage") || can("finance.view")) && <>
+      <ResourcePage key={couponsVersion} resource={resources.coupons}
+        actions={editable && <Button size="sm" onClick={() => setSelectedCoupon({ coupon: null, refresh: () => setCouponsVersion((v) => v + 1) })}>Add coupon</Button>}
+        rowActions={(record, refresh) => {
+          const coupon = readCoupon(record);
+          return <Button variant="outline" size="sm" disabled={!coupon} onClick={() => coupon && setSelectedCoupon({ coupon, refresh })}>
+            {!coupon ? "Invalid coupon data" : editable ? "Edit coupon…" : "View coupon…"}
+          </Button>;
+        }} />
+      {selectedCoupon && <CouponEditor key={selectedCoupon.coupon ? selectedCoupon.coupon.code + ":" + selectedCoupon.coupon.updated_at : "new"} coupon={selectedCoupon.coupon} editable={editable}
+        onClose={() => setSelectedCoupon(null)} onSaved={selectedCoupon.refresh} />}
+    </>}
     <ResourcePage resource={resources.aiCreditPrices} rowActions={(record, refresh) => {
       const price = readAiCreditPrice(record);
       return <Button variant="outline" size="sm" disabled={!price} onClick={() => price && setSelectedPrice({ price, refresh })}>
@@ -105,7 +119,139 @@ function SubscriptionDiscount({ term, editable, onSaved }: { term: SubscriptionT
   </div>;
 }
 
+interface Coupon {
+  code: string; name: string; audience: "talent" | "employer" | "all"; plan_codes: string[];
+  discount_type: "percent" | "fixed"; discount_value: number; starts_at: string; ends_at: string;
+  is_active: boolean; max_redemptions: number | null; max_redemptions_per_user: number | null;
+  reserved_count: number; redeemed_count: number; status: string; updated_at: string;
+}
+
+function readCoupon(record: AdminRecord): Coupon | null {
+  const numOrNull = (v: unknown) => v === null ? null : (typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : undefined);
+  if (typeof record.code !== "string" || typeof record.name !== "string" ||
+    (record.audience !== "talent" && record.audience !== "employer" && record.audience !== "all") ||
+    !Array.isArray(record.plan_codes) || !record.plan_codes.every((c) => typeof c === "string") ||
+    (record.discount_type !== "percent" && record.discount_type !== "fixed") ||
+    typeof record.discount_value !== "number" || !Number.isFinite(record.discount_value) || record.discount_value <= 0 ||
+    typeof record.starts_at !== "string" || !Number.isFinite(Date.parse(record.starts_at)) ||
+    typeof record.ends_at !== "string" || !Number.isFinite(Date.parse(record.ends_at)) ||
+    typeof record.is_active !== "boolean" || typeof record.updated_at !== "string" || !Number.isFinite(Date.parse(record.updated_at)) ||
+    typeof record.reserved_count !== "number" || typeof record.redeemed_count !== "number" ||
+    typeof record.status !== "string" || numOrNull(record.max_redemptions) === undefined || numOrNull(record.max_redemptions_per_user) === undefined) return null;
+  return {
+    code: record.code, name: record.name, audience: record.audience, plan_codes: record.plan_codes as string[],
+    discount_type: record.discount_type, discount_value: record.discount_value, starts_at: record.starts_at, ends_at: record.ends_at,
+    is_active: record.is_active, max_redemptions: record.max_redemptions as number | null, max_redemptions_per_user: record.max_redemptions_per_user as number | null,
+    reserved_count: record.reserved_count, redeemed_count: record.redeemed_count, status: record.status, updated_at: record.updated_at,
+  };
+}
+
+const toLocalInput = (iso: string) => {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+function CouponEditor({ coupon, editable, onClose, onSaved }: {
+  coupon: Coupon | null; editable: boolean; onClose: () => void; onSaved: () => void;
+}) {
+  const creating = coupon === null;
+  const [code, setCode] = useState(coupon?.code ?? "");
+  const [name, setName] = useState(coupon?.name ?? "");
+  const [audience, setAudience] = useState<Coupon["audience"]>(coupon?.audience ?? "all");
+  const [tierAll, setTierAll] = useState(!coupon || coupon.plan_codes.length === 0);
+  const [planCodes, setPlanCodes] = useState(coupon ? coupon.plan_codes.join(", ") : "");
+  const [discountType, setDiscountType] = useState<Coupon["discount_type"]>(coupon?.discount_type ?? "percent");
+  const [discountValue, setDiscountValue] = useState(coupon ? String(coupon.discount_value) : "10");
+  const [startsAt, setStartsAt] = useState(coupon ? toLocalInput(coupon.starts_at) : "");
+  const [endsAt, setEndsAt] = useState(coupon ? toLocalInput(coupon.ends_at) : "");
+  const [isActive, setIsActive] = useState(coupon?.is_active ?? true);
+  const [maxRedemptions, setMaxRedemptions] = useState(coupon?.max_redemptions == null ? "" : String(coupon.max_redemptions));
+  const [maxPerUser, setMaxPerUser] = useState(coupon?.max_redemptions_per_user == null ? "" : String(coupon.max_redemptions_per_user));
+  const select = "w-full rounded-md border bg-background p-2 text-sm";
+  return <ConfirmActionDialog open onOpenChange={(open) => { if (!open) onClose(); }}
+    title={creating ? "Create coupon" : editable ? "Save coupon" : "Coupon (read-only)"}
+    target={creating ? "New coupon code" : coupon.code}
+    description="Finance sets the code, validity date/time, user category and tier here. The discount is re-priced server-side at checkout; a reserved use only becomes redeemed when payment settles."
+    requireReason={editable} requireAcknowledgement={editable} confirmLabel={editable ? "Confirm & save" : "Close"}
+    consequences={editable ? ["Payers see the discounted total before Squad checkout; later edits never rewrite an existing checkout.", "Caps count open checkouts as reserved, so parallel attempts cannot overshoot the limit."] : []}
+    onConfirm={async ({ note }) => {
+      if (!editable) return;
+      const value = Number(discountValue);
+      if (!creating && !coupon) throw new Error("Coupon is unavailable.");
+      if (!code.trim() || !/^[A-Za-z0-9_-]{2,64}$/.test(code.trim())) throw new Error("Enter a coupon code of 2–64 letters, digits, '-' or '_'.");
+      if (!name.trim()) throw new Error("Enter a coupon name.");
+      if (!(value > 0) || !Number.isFinite(value)) throw new Error("Enter a discount greater than zero.");
+      if (discountType === "percent" && (value < 1 || value > 99)) throw new Error("Percent discounts must be between 1% and 99%.");
+      const starts = new Date(startsAt); const ends = new Date(endsAt);
+      if (!startsAt || !endsAt || Number.isNaN(starts.getTime()) || Number.isNaN(ends.getTime())) throw new Error("Set the start and end date/time.");
+      if (ends <= starts) throw new Error("The end date/time must be after the start date/time.");
+      const cap = (raw: string, label: string) => {
+        if (!raw.trim()) return null;
+        const n = Number(raw);
+        if (!Number.isSafeInteger(n) || n <= 0) throw new Error(label + " must be a positive whole number, or blank for unlimited.");
+        return n;
+      };
+      const maxR = cap(maxRedemptions, "Overall redemption limit");
+      const maxU = cap(maxPerUser, "Per-user limit");
+      if (maxR !== null && maxU !== null && maxU > maxR) throw new Error("Per-user limit cannot exceed the overall limit.");
+      const codes = tierAll ? [] : planCodes.split(",").map((c) => c.trim()).filter(Boolean);
+      if (!tierAll && codes.length === 0) throw new Error("Enter at least one tier code, or choose all tiers.");
+      const payload: Record<string, unknown> = {
+        code: code.trim().toUpperCase(), name: name.trim(), audience, plan_codes: codes,
+        discount_type: discountType, discount_value: value,
+        starts_at: starts.toISOString(), ends_at: ends.toISOString(), is_active: isActive,
+        max_redemptions: maxR, max_redemptions_per_user: maxU, reason: note,
+      };
+      if (creating) await mutateAdmin("/plans/coupons", payload, "post");
+      else await mutateAdmin("/plans/coupons/" + encodeURIComponent(coupon!.code), { ...payload, updated_at: coupon!.updated_at }, "patch");
+      toast.success(creating ? "Coupon created" : "Coupon saved");
+      onSaved();
+    }}>
+    <div className="max-h-[50vh] space-y-4 overflow-y-auto pr-2">
+    <fieldset disabled={!editable} className="space-y-4">
+      {coupon && <p className="text-xs text-muted-foreground">Status {coupon.status} · reserved {coupon.reserved_count} · redeemed {coupon.redeemed_count}{coupon.max_redemptions != null ? " / " + coupon.max_redemptions : ""}. Code cannot be changed after creation.</p>}
+      <label className="block space-y-1 text-sm"><span>Coupon code (keyword)</span>
+        <Input aria-label="Coupon code" value={code} disabled={!creating} onChange={(e) => setCode(e.target.value)} placeholder="e.g. WELCOME10" /></label>
+      <label className="block space-y-1 text-sm"><span>Internal name</span>
+        <Input aria-label="Coupon name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Talent welcome offer" /></label>
+      <label className="block space-y-1 text-sm"><span>Valid for (user category)</span>
+        <select aria-label="Valid for" className={select} value={audience} onChange={(e) => setAudience(e.target.value as Coupon["audience"])}>
+          <option value="all">All users (talent &amp; employers)</option><option value="talent">Talent only</option><option value="employer">Employers only</option></select></label>
+      <label className="block space-y-1 text-sm"><span>Valid on (plan tier)</span>
+        <select aria-label="Plan tier" className={select} value={tierAll ? "all" : "some"} onChange={(e) => setTierAll(e.target.value === "all")}>
+          <option value="all">All tiers</option><option value="some">Specific tiers only</option></select></label>
+      {!tierAll && <label className="block space-y-1 text-sm"><span>Tier codes (comma-separated, e.g. pro, elite)</span>
+        <Input aria-label="Tier codes" value={planCodes} onChange={(e) => setPlanCodes(e.target.value)} placeholder="pro, elite" />
+        <span className="text-xs text-muted-foreground">Use the billing codes from Subscription plans above.</span></label>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1 text-sm"><span>Discount type</span>
+          <select aria-label="Discount type" className={select} value={discountType} onChange={(e) => setDiscountType(e.target.value as Coupon["discount_type"])}>
+            <option value="percent">Percent off</option><option value="fixed">Fixed amount off</option></select></label>
+        <label className="block space-y-1 text-sm"><span>{discountType === "percent" ? "Percent off (%)" : "Amount off (major units)"}</span>
+          <Input aria-label="Discount value" type="number" min="0" step="0.01" value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} /></label>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1 text-sm"><span>Valid from (date &amp; time)</span>
+          <Input aria-label="Valid from" type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} /></label>
+        <label className="block space-y-1 text-sm"><span>Valid until (date &amp; time)</span>
+          <Input aria-label="Valid until" type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} /></label>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1 text-sm"><span>Overall redemption limit (blank = unlimited)</span>
+          <Input aria-label="Overall redemption limit" type="number" min="1" step="1" value={maxRedemptions} onChange={(e) => setMaxRedemptions(e.target.value)} /></label>
+        <label className="block space-y-1 text-sm"><span>Per-user / per-company limit (blank = unlimited)</span>
+          <Input aria-label="Per-user limit" type="number" min="1" step="1" value={maxPerUser} onChange={(e) => setMaxPerUser(e.target.value)} /></label>
+      </div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active (payers can use it inside its window)</label>
+    </fieldset>
+    {!editable && <p className="text-sm text-muted-foreground">Finance viewing access is read-only. Editing requires finance.manage and plans.manage.</p>}
+    </div>
+  </ConfirmActionDialog>;
+}
+
 interface AiCreditPack {
+
   code: string;
   name: string;
   audience: "talent" | "employer";
