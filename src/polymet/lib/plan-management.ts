@@ -4,7 +4,7 @@ export type LimitValue = number | boolean | null;
 export interface ManagedPlan {
   code: string;
   name: string;
-  audience: "talent" | "employer";
+  audience: "talent" | "employer" | "portfolio";
   price_monthly: number;
   currency: "NGN" | "USD";
   updated_at: string;
@@ -14,7 +14,7 @@ export interface ManagedPlan {
 
 export function readManagedPlan(record: AdminRecord): ManagedPlan | null {
   if (typeof record.code !== "string" || typeof record.name !== "string" ||
-      !["talent", "employer"].includes(String(record.audience)) ||
+      !["talent", "employer", "portfolio"].includes(String(record.audience)) ||
       typeof record.price_monthly !== "number" || !Number.isFinite(record.price_monthly) ||
       !["NGN", "USD"].includes(String(record.currency)) ||
       typeof record.updated_at !== "string" || !Number.isFinite(Date.parse(record.updated_at)) ||
@@ -42,7 +42,7 @@ export function planUpdatePayload(plan: ManagedPlan, price: string, currency: st
       amount > Number.MAX_SAFE_INTEGER / 100 || Math.abs(amount * 100 - Math.round(amount * 100)) >= 0.000001) {
     throw new Error("Enter a non-negative monthly price with at most two decimal places.");
   }
-  if ((plan.code === "free" || plan.code === "emp-free") && amount !== 0) throw new Error("Reserved free tiers must remain free.");
+  if ((plan.code === "free" || plan.code === "emp-free" || plan.code === "portfolio-free") && amount !== 0) throw new Error("Reserved free tiers must remain free.");
   if (currency !== "NGN" && currency !== "USD") throw new Error("Select NGN or USD.");
   const values = Object.fromEntries(plan.limitDefinitions.map((definition) => {
     const raw = limits[definition.key];

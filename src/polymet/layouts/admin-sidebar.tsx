@@ -1,4 +1,4 @@
-import type { MouseEvent as ReactMouseEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronDownIcon } from "lucide-react";
 import {
@@ -40,7 +40,13 @@ export function InternflareLogo({ compact }: { compact?: boolean }) {
   );
 }
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  onResizeStart?: (event: ReactPointerEvent<HTMLElement>) => void;
+  onResizeKey?: (delta: number) => void;
+  resizing?: boolean;
+}
+
+export function AdminSidebar({ onResizeStart, onResizeKey, resizing = false }: AdminSidebarProps) {
   const { pathname } = useLocation();
   const { can, role } = useAdminRole();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -85,10 +91,10 @@ export function AdminSidebar() {
                             <SidebarMenuButton
                               asChild
                               isActive={active}
-                              tooltip={item.title}
+                              tooltip={item.description ? `${item.title} — ${item.description}` : item.title}
                               className="relative h-8 data-[active=true]:before:absolute data-[active=true]:before:left-0 data-[active=true]:before:top-1.5 data-[active=true]:before:h-5 data-[active=true]:before:w-0.5 data-[active=true]:before:rounded-full data-[active=true]:before:bg-primary"
                             >
-                              <Link to={item.href}>
+                              <Link to={item.href} data-tour={item.tourId}>
                                 <item.icon className={active ? "text-primary" : undefined} />
                                 <span>{item.title}</span>
                               </Link>
@@ -111,6 +117,23 @@ export function AdminSidebar() {
         </div>
       </SidebarFooter>
       <SidebarRail />
+      {!isMobile && onResizeStart && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+          aria-valuemin={208}
+          aria-valuemax={360}
+          tabIndex={0}
+          title="Drag to resize sidebar"
+          onPointerDown={onResizeStart}
+          onKeyDown={(event: ReactKeyboardEvent<HTMLDivElement>) => {
+            if (event.key === "ArrowLeft") { event.preventDefault(); onResizeKey?.(-16); }
+            if (event.key === "ArrowRight") { event.preventDefault(); onResizeKey?.(16); }
+          }}
+          className={`absolute inset-y-0 right-0 z-30 hidden w-1.5 cursor-col-resize touch-none select-none transition-colors hover:bg-primary/40 focus-visible:bg-primary/50 focus-visible:outline-none md:block group-data-[collapsible=icon]:hidden ${resizing ? "bg-primary/50" : ""}`}
+        />
+      )}
     </Sidebar>
   );
 }

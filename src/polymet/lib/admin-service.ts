@@ -137,7 +137,6 @@ applications: {
   plans: {
     title: "Subscription plans", endpoint: "/plans", envelope: "plans", permission: "plans.manage", alternativePermission: "finance.view",
     fields: [{ key: "name", label: "Plan" }, { key: "code", label: "Billing code" }, { key: "audience", label: "Audience" }, { key: "price_monthly", label: "Monthly price (major units)", format: "money" }, { key: "currency", label: "Currency" }, { key: "is_active", label: "Active" }, { key: "updated_at", label: "Last changed", format: "date" }],
-    filters: [{ key: "audience", label: "Audience", options: ["talent", "employer"] }],
     note: "Live billing catalogue, including inactive tiers. Editing requires plans.manage and finance.manage, and an audited reason; finance.view alone is read-only. Null means not configured, never unlimited. Subscriber totals are not supplied. Billing seeds missing tiers without overwriting configured values.",
   },
   aiCreditPrices: {

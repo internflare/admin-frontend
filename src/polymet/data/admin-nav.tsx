@@ -52,6 +52,10 @@ export interface NavItem {
   icon: LucideIcon;
   permission: Permission;
   alternativePermission?: Permission;
+  /** Explains permission requirements beyond the plain gating check. */
+  description?: string;
+  /** Optional selector hook for the guided tour. */
+  tourId?: string;
 }
 
 export interface NavSection {
@@ -105,7 +109,7 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: "Commercial",
     items: [
-      { title: "Plans & entitlements", href: "/plans", icon: PackageIcon, permission: "plans.manage", alternativePermission: "finance.view" },
+      { title: "Plans & entitlements", href: "/plans", icon: PackageIcon, permission: "plans.manage", alternativePermission: "finance.view", tourId: "nav-plans", description: "Viewing needs plans.manage or finance.view. Editing needs both plans.manage and finance.manage." },
       { title: "Subscriptions", href: "/subscriptions", icon: RepeatIcon, permission: "finance.view" },
       { title: "Payments & transactions", href: "/transactions", icon: ReceiptIcon, permission: "finance.view" },
       { title: "Reconciliation", href: "/reconciliation", icon: ScaleIcon, permission: "finance.view" },
@@ -144,3 +148,23 @@ export const ADMIN_NAV: NavSection[] = [
     ],
   },
 ];
+
+const ADMIN_TITLE_SUFFIX = "Internflare Admin";
+
+function matchesHref(pathname: string, href: string): boolean {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Longest matching nav href wins, so detail routes inherit their module's label. */
+export function titleForAdminPath(pathname: string): string {
+  if (pathname === "/login") return "Sign in";
+  const match = ADMIN_NAV
+    .flatMap((section) => section.items)
+    .filter((item) => matchesHref(pathname, item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  return match?.title ?? "Admin";
+}
+
+export function documentTitleForAdminPath(pathname: string): string {
+  return `${titleForAdminPath(pathname)} · ${ADMIN_TITLE_SUFFIX}`;
+}

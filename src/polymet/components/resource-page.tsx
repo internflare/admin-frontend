@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PageHeader } from "@/polymet/components/page-header";
+import { PageHeader, type Crumb } from "@/polymet/components/page-header";
 import { DataTable, FilterSelect } from "@/polymet/components/data-table";
 import { PermissionButton, PermissionGuard } from "@/polymet/components/permission-controls";
 import { ConfirmActionDialog } from "@/polymet/components/confirm-action-dialog";
@@ -36,23 +36,28 @@ export function FieldValue({ record, field }: { record: AdminRecord; field: Reso
   return href ? <Link className="hover:underline" to={href}>{content}</Link> : <span className="break-words">{content}</span>;
 }
 
-export function ResourcePage({ resource, initialParams = {}, title, actions, summary, rowActions }: {
+export function ResourcePage({ resource, initialParams = {}, title, actions, summary, rowActions, breadcrumbs, emptyTitle, emptyDescription }: {
   resource: ResourceDefinition;
   initialParams?: QueryParams;
   title?: string;
   actions?: ReactNode;
   summary?: ReactNode;
+  breadcrumbs?: Crumb[];
+  /** Override the empty-table copy so "catalogue empty" can be told apart from a slow service. */
+  emptyTitle?: string;
+  emptyDescription?: string;
   /** Page-specific row actions; `refresh` reloads the current page of records. */
   rowActions?: (record: AdminRecord, refresh: () => void) => ReactNode;
 }) {
   const { can } = useAdminRole();
   const [urlParams] = useSearchParams();
   const permission = !can(resource.permission) && resource.alternativePermission ? resource.alternativePermission : resource.permission;
-  return <PermissionGuard permission={permission}><ResourceContent key={`${resource.endpoint}:${JSON.stringify(initialParams)}:${urlParams.toString()}`} resource={resource} initialParams={initialParams} title={title} actions={actions} summary={summary} rowActions={rowActions} /></PermissionGuard>;
+  return <PermissionGuard permission={permission}><ResourceContent key={`${resource.endpoint}:${JSON.stringify(initialParams)}:${urlParams.toString()}`} resource={resource} initialParams={initialParams} title={title} actions={actions} summary={summary} breadcrumbs={breadcrumbs} emptyTitle={emptyTitle} emptyDescription={emptyDescription} rowActions={rowActions} /></PermissionGuard>;
 }
 
-function ResourceContent({ resource, initialParams, title, actions, summary, rowActions }: {
+function ResourceContent({ resource, initialParams, title, actions, summary, rowActions, breadcrumbs, emptyTitle, emptyDescription }: {
   resource: ResourceDefinition; initialParams: QueryParams; title?: string; actions?: ReactNode; summary?: ReactNode;
+  breadcrumbs?: Crumb[]; emptyTitle?: string; emptyDescription?: string;
   rowActions?: (record: AdminRecord, refresh: () => void) => ReactNode;
 }) {
   const [page, setPage] = useState(1);
@@ -73,7 +78,7 @@ function ResourceContent({ resource, initialParams, title, actions, summary, row
 
   return (
     <div className="space-y-5">
-      <PageHeader title={title ?? resource.title} description="Live backend records. Missing fields are labelled." actions={
+      <PageHeader title={title ?? resource.title} description="Live backend records. Missing fields are labelled." breadcrumbs={breadcrumbs} actions={
         <><Button variant="outline" size="sm" onClick={result.retry} disabled={result.loading || (resource.search && search.state.phase !== "ready")}>Refresh</Button>{actions}</>
       } />
       {summary}
@@ -98,7 +103,7 @@ function ResourceContent({ resource, initialParams, title, actions, summary, row
         <DataTable
           data={result.data?.records} loading={result.loading} error={result.error} onRetry={result.retry}
           pageSize={resource.paginated ? 20 : 25} serverPaginated={resource.paginated} getRowId={recordId}
-          emptyTitle="No records returned" emptyDescription="The backend successfully returned no records for this query."
+          emptyTitle={emptyTitle ?? "No records returned"} emptyDescription={emptyDescription ?? "The backend successfully returned no records for this query."}
           columns={resource.fields.map((field) => ({ key: field.key, header: field.label, cell: (record: AdminRecord) => <FieldValue record={record} field={field} /> }))}
           toolbar={resource.filters?.map((filter) => {
             const current = filters[filter.key] ?? initialParams[filter.key];

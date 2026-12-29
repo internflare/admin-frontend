@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionCard } from "@/polymet/components/section-card";
 import { AccessDenied, EmptyState, ErrorState, LoadingState } from "@/polymet/components/state-views";
@@ -15,11 +16,13 @@ import {
   TICKET_CATEGORIES, TICKET_PRIORITIES, TICKET_STATUSES, type SupportTicket, type TicketAction,
 } from "@/polymet/lib/support-tickets";
 
-const selectClass = "h-10 w-full rounded-md border bg-background px-3 text-sm";
+const ALL_STATUSES = "__all__";
 function NewTicket({ onCreated }: { onCreated: (ticket: SupportTicket) => void }) {
   const [search, setSearch] = useState("");
   const [users, setUsers] = useState<{ id: string; label: string }[]>([]);
   const [userId, setUserId] = useState("");
+  const [category, setCategory] = useState<typeof TICKET_CATEGORIES[number]>(TICKET_CATEGORIES[0]);
+  const [priority, setPriority] = useState<typeof TICKET_PRIORITIES[number]>("Medium");
   const mutation = useAdminMutation("Support ticket could not be created.");
   return <SectionCard title="Create a ticket for a user">
     <form className="max-w-xl space-y-3" onSubmit={event => {
@@ -28,10 +31,10 @@ function NewTicket({ onCreated }: { onCreated: (ticket: SupportTicket) => void }
       const form = event.currentTarget;
       const values = new FormData(form);
       void mutation.run(async () => {
-        const ticket = await createTicket({ user_id: userId, subject: String(values.get("subject")), category: String(values.get("category")),
-          priority: String(values.get("priority")), description: String(values.get("description")), reason: String(values.get("reason")) });
+        const ticket = await createTicket({ user_id: userId, subject: String(values.get("subject")), category,
+          priority, description: String(values.get("description")), reason: String(values.get("reason")) });
         toast.success("Support ticket created");
-        form.reset(); setUserId(""); onCreated(ticket);
+        form.reset(); setUserId(""); setCategory(TICKET_CATEGORIES[0]); setPriority("Medium"); onCreated(ticket);
       });
     }}>
       <fieldset className="space-y-3" disabled={mutation.submitting}>
@@ -42,12 +45,25 @@ function NewTicket({ onCreated }: { onCreated: (ticket: SupportTicket) => void }
             if (!result.length) throw new Error("No matching user was found.");
           })}>Find user</Button></div>
         <Label htmlFor="ticket-requester">Requester</Label>
-        <select id="ticket-requester" required className={selectClass} value={userId} onChange={event => setUserId(event.target.value)}>
-          <option value="">Select a user</option>{users.map(user => <option key={user.id} value={user.id}>{user.label} ({user.id})</option>)}
-        </select>
+        <Select value={userId} onValueChange={setUserId}>
+          <SelectTrigger id="ticket-requester" aria-label="Requester" className="w-full"><SelectValue placeholder="Select a user" /></SelectTrigger>
+          <SelectContent>
+            {users.length === 0
+              ? <div className="px-2 py-1.5 text-sm text-muted-foreground">Find a user first</div>
+              : users.map(user => <SelectItem key={user.id} value={user.id}>{user.label} ({user.id})</SelectItem>)}
+          </SelectContent>
+        </Select>
         <Label htmlFor="ticket-subject">Subject</Label><Input id="ticket-subject" name="subject" required minLength={5} maxLength={120} />
-        <Label htmlFor="ticket-category">Category</Label><select id="ticket-category" name="category" className={selectClass}>{TICKET_CATEGORIES.map(category => <option key={category}>{category}</option>)}</select>
-        <Label htmlFor="ticket-priority">Priority</Label><select id="ticket-priority" name="priority" defaultValue="Medium" className={selectClass}>{TICKET_PRIORITIES.map(priority => <option key={priority}>{priority}</option>)}</select>
+        <Label htmlFor="ticket-category">Category</Label>
+        <Select value={category} onValueChange={value => setCategory(value as typeof category)}>
+          <SelectTrigger id="ticket-category" aria-label="Category" className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent>{TICKET_CATEGORIES.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+        </Select>
+        <Label htmlFor="ticket-priority">Priority</Label>
+        <Select value={priority} onValueChange={value => setPriority(value as typeof priority)}>
+          <SelectTrigger id="ticket-priority" aria-label="Priority" className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent>{TICKET_PRIORITIES.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+        </Select>
         <Label htmlFor="ticket-description">Issue details (visible to the user)</Label><Textarea id="ticket-description" name="description" required minLength={20} maxLength={5000} />
         <Label htmlFor="ticket-create-reason">Internal audit reason</Label><Textarea id="ticket-create-reason" name="reason" required minLength={3} maxLength={2000} />
         {mutation.error && <p role="alert" className="text-sm text-destructive">{mutation.error}</p>}
@@ -100,20 +116,36 @@ export function TicketDetail({ ticket, onSaved, canManage }: { ticket: SupportTi
         });
       }}>
         <fieldset className="space-y-3" disabled={mutation.submitting}>
-          <Label htmlFor="ticket-action">Action</Label><select id="ticket-action" className={selectClass} value={action} onChange={event => setAction(event.target.value as typeof action)}>
-            <option value="message">Reply / internal note</option><option value="assign">Assign</option><option value="escalate">Escalate to another team / administrator</option><option value="status">Update status / reopen</option>
-          </select>
+          <Label htmlFor="ticket-action">Action</Label>
+          <Select value={action} onValueChange={value => setAction(value as typeof action)}>
+            <SelectTrigger id="ticket-action" aria-label="Action" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="message">Reply / internal note</SelectItem>
+              <SelectItem value="assign">Assign</SelectItem>
+              <SelectItem value="escalate">Escalate to another team / administrator</SelectItem>
+              <SelectItem value="status">Update status / reopen</SelectItem>
+            </SelectContent>
+          </Select>
           {(action === "assign" || action === "escalate") && <>
             <Label htmlFor="recipient-search">Find administrator by name</Label>
             <div className="flex gap-2"><Input id="recipient-search" value={recipientSearch} maxLength={100} onChange={event => setRecipientSearch(event.target.value)} />
               <Button type="button" variant="outline" disabled={recipientSearch.trim().length > 0 && recipientSearch.trim().length < 3}
                 onClick={() => { setSubmittedSearch(recipientSearch.trim()); setRecipient(""); }}>Find</Button></div>
             {targets.loading ? <LoadingState label="Loading recipients" /> : targets.error ? <ErrorState description={targets.error} onRetry={targets.retry} /> : <>
-              <Label htmlFor="ticket-recipient">Recipient</Label><select id="ticket-recipient" className={selectClass} required value={recipient} onChange={event => setRecipient(event.target.value)}>
-                <option value="">Choose one recipient</option>
-                <optgroup label="Team queues">{targets.data?.teams.map(team => <option key={team.id} value={`team:${team.id}`}>{team.label}</option>)}</optgroup>
-                <optgroup label="Individual administrators">{targets.data?.admins.map(admin => <option key={admin.id} value={`admin:${admin.id}`}>{admin.label} ({admin.team_id})</option>)}</optgroup>
-              </select>
+              <Label htmlFor="ticket-recipient">Recipient</Label>
+              <Select value={recipient} onValueChange={setRecipient}>
+                <SelectTrigger id="ticket-recipient" aria-label="Recipient" className="w-full"><SelectValue placeholder="Choose one recipient" /></SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>Team queues</SelectLabel>
+                    {targets.data?.teams.map(team => <SelectItem key={team.id} value={`team:${team.id}`}>{team.label}</SelectItem>)}
+                  </SelectGroup>
+                  <SelectGroup>
+                    <SelectLabel>Individual administrators</SelectLabel>
+                    {targets.data?.admins.map(admin => <SelectItem key={admin.id} value={`admin:${admin.id}`}>{admin.label} ({admin.team_id})</SelectItem>)}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             </>}
             <p className="text-xs text-muted-foreground">Routing replaces the previous recipient. Only active administrators with ticket read/manage permissions are eligible.</p>
           </>}
@@ -122,8 +154,16 @@ export function TicketDetail({ ticket, onSaved, canManage }: { ticket: SupportTi
             <Label htmlFor="ticket-body">{internal ? "Internal note" : "Reply to user"}</Label><Textarea id="ticket-body" name="body" required maxLength={5000} />
           </>}
           {action === "status" && <>
-            <Label htmlFor="ticket-status">Status</Label><select id="ticket-status" className={selectClass} value={status} onChange={event => setStatus(event.target.value as typeof status)}>{TICKET_STATUSES.map(value => <option key={value}>{value}</option>)}</select>
-            <Label htmlFor="ticket-detail-priority">Priority</Label><select id="ticket-detail-priority" className={selectClass} value={priority} onChange={event => setPriority(event.target.value as typeof priority)}>{TICKET_PRIORITIES.map(value => <option key={value}>{value}</option>)}</select>
+            <Label htmlFor="ticket-status">Status</Label>
+            <Select value={status} onValueChange={value => setStatus(value as typeof status)}>
+              <SelectTrigger id="ticket-status" aria-label="Ticket status" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{TICKET_STATUSES.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+            </Select>
+            <Label htmlFor="ticket-detail-priority">Priority</Label>
+            <Select value={priority} onValueChange={value => setPriority(value as typeof priority)}>
+              <SelectTrigger id="ticket-detail-priority" aria-label="Ticket priority" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{TICKET_PRIORITIES.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+            </Select>
           </>}
           <Label htmlFor="ticket-change-reason">{action === "escalate" ? "Escalation reason and handover details (internal)" : "Internal audit reason"}</Label>
           <Textarea id="ticket-change-reason" name="reason" required minLength={3} maxLength={2000} />
@@ -161,7 +201,15 @@ export default function SupportPage({ initialView = "all" }: { initialView?: "al
     <form className="flex flex-wrap items-end gap-3" onSubmit={event => { event.preventDefault(); setSearch(draftSearch.trim()); setPage(1); }}>
       <div><Label htmlFor="support-search">Search subject / reference</Label><Input id="support-search" value={draftSearch} minLength={3} maxLength={100} onChange={event => setDraftSearch(event.target.value)} /></div>
       <Button variant="outline">Search</Button>
-      <div><Label htmlFor="support-status-filter">Status</Label><select id="support-status-filter" className={selectClass} value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}><option value="">All statuses</option>{TICKET_STATUSES.map(value => <option key={value}>{value}</option>)}</select></div>
+      <div className="space-y-1"><Label htmlFor="support-status-filter">Status</Label>
+        <Select value={status || ALL_STATUSES} onValueChange={value => { setStatus(value === ALL_STATUSES ? "" : value); setPage(1); }}>
+          <SelectTrigger id="support-status-filter" aria-label="Filter by status" className="w-48"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_STATUSES}>All statuses</SelectItem>
+            {TICKET_STATUSES.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
       <label className="flex h-10 items-center gap-2 text-sm"><input type="checkbox" checked={assigned} onChange={event => { setAssigned(event.target.checked); setPage(1); }} />Assigned to me / my team</label>
     </form>
     {query.loading ? <LoadingState label="Loading support tickets" /> : query.error ? <ErrorState description={query.error} onRetry={query.retry} /> : query.data && <>

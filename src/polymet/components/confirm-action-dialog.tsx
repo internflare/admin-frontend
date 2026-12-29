@@ -18,6 +18,10 @@ import { useAdminAuth } from "@/polymet/components/admin-auth-provider";
 import { cn } from "@/lib/utils";
 import { useAdminMutation } from "@/polymet/lib/use-admin-mutation";
 
+/** Must match the backend audit-reason validation (10–2000 characters). */
+const REASON_MIN_LENGTH = 10;
+const REASON_MAX_LENGTH = 2000;
+
 export interface ConfirmActionPayload {
   reason: string;
   note: string;
@@ -38,11 +42,13 @@ interface ConfirmActionDialogProps {
   onConfirm: (payload: ConfirmActionPayload) => void | Promise<void>;
   children?: ReactNode;
   contentClassName?: string;
+  /** Keep the footer actions visible when a tall dialog body scrolls. */
+  stickyFooter?: boolean;
 }
 
 export function ConfirmActionDialog({
   open, onOpenChange, title, description, target, consequences = [], confirmLabel = "Confirm",
-  destructive, requireReason = true, reasonOptions, requireAcknowledgement, onConfirm, children, contentClassName,
+  destructive, requireReason = true, reasonOptions, requireAcknowledgement, onConfirm, children, contentClassName, stickyFooter,
 }: ConfirmActionDialogProps) {
   const { role } = useAdminRole();
   const { admin } = useAdminAuth();
@@ -51,7 +57,9 @@ export function ConfirmActionDialog({
   const [ack, setAck] = useState(false);
   const { submitting: isSubmitting, error, run, reset: resetMutation } = useAdminMutation("The backend did not confirm this change.");
 
-  const reasonValid = !requireReason || (reasonOptions ? reason.length > 0 : note.trim().length >= 10);
+  const reasonValid = !requireReason || (reasonOptions ? reason.length > 0 : note.trim().length >= REASON_MIN_LENGTH);
+const reasonRemaining = Math.max(0, REASON_MIN_LENGTH - note.trim().length);
+const showReasonCounter = requireReason && !reasonOptions;
   const canSubmit = reasonValid && (!requireAcknowledgement || ack) && !isSubmitting;
 
   const reset = () => {
@@ -149,8 +157,18 @@ export function ConfirmActionDialog({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={reasonOptions ? "Optional context for reviewers (internal only)" : "Explain the decision (min. 10 characters). Internal only."}
+              maxLength={showReasonCounter ? REASON_MAX_LENGTH : undefined}
+              aria-describedby={showReasonCounter ? "confirm-note-hint" : undefined}
               rows={3}
             />
+            {showReasonCounter && (
+              <p id="confirm-note-hint" className="text-xs text-muted-foreground">
+                {reasonRemaining > 0
+                  ? `Minimum ${REASON_MIN_LENGTH} characters — ${reasonRemaining} more needed.`
+                  : `Minimum ${REASON_MIN_LENGTH} characters met.`}{" "}
+                {note.length}/{REASON_MAX_LENGTH}
+              </p>
+            )}
           </div>
 
           {requireAcknowledgement && (
@@ -165,7 +183,7 @@ export function ConfirmActionDialog({
           </p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className={cn("gap-2 sm:gap-0", stickyFooter && "sticky bottom-0 z-10 -mx-6 -mb-6 border-t bg-background px-6 pb-6 pt-3")}>
             <Button
               type="button"
               variant="outline"

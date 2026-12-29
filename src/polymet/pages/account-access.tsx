@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/polymet/components/page-header";
 import { SectionCard } from "@/polymet/components/section-card";
 import { DataTable } from "@/polymet/components/data-table";
@@ -142,32 +143,28 @@ function InvitationsContent() {
               }}
             />
           </label>
-          <label className="block space-y-1 text-sm">
-            Channel
-            <select
-              aria-label="Channel"
-              className="block w-full rounded-md border bg-background p-2 text-sm"
-              value={channel}
-              onChange={(event) => { setChannel(event.target.value); setPage(1); }}
-            >
-              <option value="all">All channels</option>
-              <option value="admin">Admin invitations</option>
-              <option value="company">Company invitations</option>
-            </select>
-          </label>
-          <label className="block space-y-1 text-sm">
-            Status
-            <select
-              aria-label="Invitation status"
-              className="block w-full rounded-md border bg-background p-2 text-sm"
-              value={inviteStatus}
-              onChange={(event) => { setInviteStatus(event.target.value); setPage(1); }}
-            >
-              <option value="all">Pending + accepted</option>
-              <option value="Pending">Pending</option>
-              <option value="Accepted">Accepted</option>
-            </select>
-          </label>
+          <div className="block space-y-1 text-sm">
+            <span>Channel</span>
+            <Select value={channel} onValueChange={(value) => { setChannel(value); setPage(1); }}>
+              <SelectTrigger aria-label="Channel" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All channels</SelectItem>
+                <SelectItem value="admin">Admin invitations</SelectItem>
+                <SelectItem value="company">Company invitations</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="block space-y-1 text-sm">
+            <span>Status</span>
+            <Select value={inviteStatus} onValueChange={(value) => { setInviteStatus(value); setPage(1); }}>
+              <SelectTrigger aria-label="Invitation status" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Pending + accepted</SelectItem>
+                <SelectItem value="Pending">Pending</SelectItem>
+                <SelectItem value="Accepted">Accepted</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         {search.state.phase === "too-short" && <p className="text-xs text-muted-foreground" role="status">Enter at least 3 characters. Short searches are not sent.</p>}
         {search.state.phase === "too-long" && <p className="text-xs text-destructive" role="alert">Search must be 100 characters or fewer.</p>}
